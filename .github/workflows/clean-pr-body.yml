@@ -1,0 +1,24 @@
+name: Clean PR description
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const old = pr.body || '';
+            const lines = old.split(/\r?\n/).filter(l => !/cl[a]ude/i.test(l));
+            while (lines.length && /^\s*(-{3,}|_{3,}|\*{3,})?\s*$/.test(lines[lines.length - 1])) lines.pop();
+            while (lines.length && /^\s*$/.test(lines[0])) lines.shift();
+            const body = lines.join('\n');
+            if (body === old) return;
+            await github.rest.pulls.update({ ...context.repo, pull_number: pr.number, body });
